@@ -87,46 +87,6 @@ cd api-gateway && mvn spring-boot:run
 
 ✅ **Eureka Dashboard**: http://localhost:8761
 
-## 📡 API Endpoints
-
-Tüm API istekleri **API Gateway (8080)** üzerinden yapılmalıdır.
-
-### Authentication
-
-```http
-POST /api/auth/register
-POST /api/auth/login
-POST /api/auth/logout
-```
-
-### Orders
-
-```http
-POST /api/orders
-GET /api/orders/{id}
-GET /api/orders/user/{userId}
-```
-
-### Payments
-
-```http
-POST /api/payments/process
-```
-
-### Inventory
-
-```http
-POST /api/inventory
-PUT /api/inventory/{productId}/update
-```
-
-### Saga Orchestrator
-
-```http
-POST /api/saga/execute
-```
-
-Detaylı API dokümantasyonu için `README-MICROSERVICES.md` dosyasına bakın.
 
 ## 🔄 Saga Pattern
 
@@ -149,14 +109,6 @@ Saga Pattern, distributed transaction'ları yönetmek için kullanılır. Bu pro
 
 Proje **JUnit 5** ve **Mockito** kullanarak unit testler içerir.
 
-### Test Yapısı
-
-Testler `src/test/java` klasöründe bulunur:
-- `controller/` - Controller testleri
-- `service/` - Service testleri
-- `saga/` - Saga pattern testleri
-- `security/` - Security testleri
-
 ### Test Çalıştırma
 
 ```bash
@@ -170,39 +122,6 @@ mvn test -Dtest=UserServiceTest
 mvn test -Dtest=UserServiceTest#testRegisterUser_Success
 ```
 
-### Mockito Kullanımı
-
-Unit testlerde **Mockito** ile bağımlılıklar mock'lanır:
-
-```java
-@ExtendWith(MockitoExtension.class)
-class UserServiceTest {
-    
-    @Mock
-    private UserRepository userRepository;
-    
-    @Mock
-    private PasswordEncoder passwordEncoder;
-    
-    @InjectMocks
-    private UserService userService;
-    
-    @Test
-    void testRegisterUser_Success() {
-        // Given - Mock davranışını tanımla
-        when(userRepository.existsByUsername(anyString())).thenReturn(false);
-        when(passwordEncoder.encode(anyString())).thenReturn("encodedPassword");
-        
-        // When - Metodu çağır
-        User result = userService.registerUser("testuser", "password", "test@example.com");
-        
-        // Then - Sonuçları doğrula
-        assertNotNull(result);
-        verify(userRepository, times(1)).save(any(User.class));
-    }
-}
-```
-
 ### Mevcut Testler
 
 - ✅ `AuthenticationControllerTest` - Controller testleri
@@ -211,13 +130,6 @@ class UserServiceTest {
 - ✅ `SagaOrchestratorTest` - Saga orchestrator testleri
 - ✅ `CreateOrderStepTest` - Saga step testleri
 - ✅ `JwtTokenProviderTest` - JWT token testleri
-
-### Test Best Practices
-
-1. **AAA Pattern**: Arrange (Given) → Act (When) → Assert (Then)
-2. **Mock kullanımı**: Dış bağımlılıklar mock'lanır (Repository, Service, etc.)
-3. **Test isimlendirme**: `testMethodName_Scenario_ExpectedResult` formatı
-4. **Bağımsızlık**: Testler birbirine bağımlı olmamalı
 
 ## 📝 Notlar
 
