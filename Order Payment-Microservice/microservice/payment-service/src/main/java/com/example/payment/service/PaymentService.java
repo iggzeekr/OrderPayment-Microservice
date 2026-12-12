@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Service
 public class PaymentService {
@@ -16,8 +17,17 @@ public class PaymentService {
         this.paymentRepository = paymentRepository;
     }
     
+    /**
+     * Idempotent per order: when the saga retries after a lost response, the existing payment is returned
+     * instead of charging the order a second time.
+     */
     @Transactional
     public Payment processPayment(Long orderId, java.math.BigDecimal amount) {
+        Optional<Payment> existing = paymentRepository.findByOrderId(orderId);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+
         Payment payment = new Payment();
         payment.setOrderId(orderId);
         payment.setAmount(amount);
@@ -32,10 +42,17 @@ public class PaymentService {
                 .orElseThrow(() -> new RuntimeException("Payment not found"));
     }
     
+    /**
+     * Idempotent: refunding an order that was never charged (the saga's payment call failed before reaching
+     * this service) or was already refunded does nothing, so the saga can always compensate safely and retry.
+     */
     @Transactional
     public void refundPayment(Long orderId) {
-        Payment payment = getPaymentByOrderId(orderId);
-        payment.setStatus(Payment.PaymentStatus.REFUNDED);
-        paymentRepository.save(payment);
+        paymentRepository.findByOrderId(orderId).ifPresent(payment -> {
+            if (payment.getStatus() != Payment.PaymentStatus.REFUNDED) {
+                payment.setStatus(Payment.PaymentStatus.REFUNDED);
+                paymentRepository.save(payment);
+            }
+        });
     }
 }

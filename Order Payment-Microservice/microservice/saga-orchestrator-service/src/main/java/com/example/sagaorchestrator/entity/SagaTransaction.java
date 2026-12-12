@@ -21,7 +21,7 @@ public class SagaTransaction {
     @Column(nullable = false)
     private String sagaId;
     
-    @Column(nullable = false)
+    // Null until the order service has created the order; the saga is recorded before that call.
     private Long orderId;
     
     @Enumerated(EnumType.STRING)
@@ -32,6 +32,7 @@ public class SagaTransaction {
     
     private LocalDateTime completedAt;
     
+    @Column(length = 1000)
     private String failureReason;
     
     public enum SagaStatus {
